@@ -1,0 +1,52 @@
+# Roblox 新游戏雷达 + 计算器模板 — 交接
+
+**本线唯一目标：** 在 Roblox 新游戏起量后 1–3 天内上线一个精确匹配的计算器/图鉴站，拿搜索流量（哥飞"追新词"打法，AdSense 变现，收款后置）。
+**不做的事：** 不做 3D 转换站（另一条线），不做通用选词（总控线）。
+
+## 为什么要先做雷达
+- 定位佐证（Jiayi，2026-11-26）：WoW Forever、ANANTA 等大游戏的词比 Roblox 被占得更早，所以本线专注 Roblox 小游戏、靠自动监测抢时间。
+2026-11-26 复核：Throw a Seed、Shoot Arrows For Animals、Fish For Sea Animals 起量约一周，Google 首页都已有 2–4 个同名 .wiki/.com 专站。靠新闻/榜单文章发现=太晚。证据见 `~/Projects/哥飞知识库/Roblox新游戏候选-2026-11-26.md`。
+
+## 阶段与验收（按顺序，前一步验收通过再做下一步）
+1. **可行性核实**：确认能免登录稳定拿到的公开数据源（Roblox 官方 explore/sorts、games API 的在线人数与创建日期；或 rolimons/romonitorstats 等第三方），写明接口、频率限制、条款风险。验收：能列出当前 Top Trending / Up-and-Coming 每个游戏的 名称、universeId、创建日期、在线人数。
+2. **雷达脚本**：每天（或每 6 小时）跑一次，存历史快照，规则：创建 ≤7 天且在线 >5,000，或 24h 在线增长 >200%。输出一份候选清单（名称、创建日、在线曲线、Google 首页是否已有同名专站需人工/半自动核）。验收：连续 3 天产出清单，人工抽查无漏报明显爆款。
+3. **计算器模板**：静态站模板（仿 `ai网站/3d-convert` 的 pages.json + build.mjs 结构），一份游戏数据 JSON → 生成 计算器页 + 物品/概率表 + codes 页。验收：用一个已有资料的游戏（如 Throw a Seed）当天内从 0 到可部署。
+4. **首个实战站**：雷达报警后当天上站。域名由 Jiayi 购买。
+
+## 阶段 1 结果（2026-11-26 完成，验收通过）
+
+**结论：只用 Roblox 官方的两个公开接口就够，免登录、无需 key，不必依赖 rolimons/romonitorstats 等第三方。**
+
+### 接口
+| 用途 | 接口 | 返回要点 |
+|---|---|---|
+| 榜单 | `GET https://apis.roblox.com/explore-api/v1/get-sorts?sessionId=<任意字符串>` | 一次返回前 6 个 sort，含 `top-trending`(96 个)、`up-and-coming`(95 个)、`top-playing-now`、`fun-with-friends`、`top-revisited`。每个游戏有 `name`、`universeId`、`rootPlaceId`、`playerCount`、`totalUpVotes/DownVotes`、`isSponsored`。`nextSortsPageToken` 可翻到更多 sort。 |
+| 详情 | `GET https://games.roblox.com/v1/games?universeIds=<逗号分隔，≤50 个>` | `created`(创建日期)、`updated`、`playing`(当前在线)、`visits`、`favoritedCount`、`creator`。 |
+| 备用 | `GET https://games.roblox.com/v1/games/votes?universeIds=...` | 赞踩数，免登录 200。 |
+
+- 榜单定义（接口自带说明）：Top Trending = 过去一周日活相对涨幅最大；Up-and-Coming = **近 28 天内发布**、按用户增长排序。
+- 榜单默认带过滤 `device=computer, age=all, country=us`（按请求方 IP 推断）。换地区/设备时榜单会不同，阶段 2 要固定参数或记录下来。
+- 一次完整采集 = 1 次 get-sorts + 3 次 games 批量（133 个去重游戏）= 4 次请求。
+
+### 频率限制（实测）
+- `games.roblox.com/v1/games`：6 秒内连发 30 次，第 21 次起返回 **429**；响应头里没有 rate-limit 字段。按保守估算 ≤ 每分钟 10 次批量请求。
+- `get-sorts`：连发 10 次均 200。
+- 雷达每 6 小时跑一次只要 4 次请求，离限额很远。遇 429 退避（例如等 60 秒重试一次），不要换 IP 或换代理绕过。
+
+### 使用条款风险（低，但不是零）
+- 这两个接口是 Roblox 网站前端自己用的**内部接口**，不属于官方文档化的 Open Cloud API，没有 SLA，字段或路径可能无预告变更 → 阶段 2 脚本要做字段校验，接口坏了要报错而不是静默产出空清单。
+- 查了 Roblox Terms of Use：没找到明确禁止爬取的条款；相关的是"不得绕过保护服务的技术措施"（所以不要绕 429），以及 EU 补充条款里保留文本与数据挖掘（TDM）权利（针对大规模挖掘内容）。www.roblox.com/robots.txt 不涵盖 apis./games. 子域。
+- 我们只读公开、汇总的游戏级数据（名称、在线数、日期），不碰任何用户个人数据，也不整批转载他们的数据库 → 低频读取风险低。站点上展示的是我们自己写的计算器/图鉴内容，不是 Roblox 数据镜像。
+
+### 验收证据
+- 快照：`data/snapshots/2026-11-26_stage1.tsv` —— 抓取时间约 04:50 UTC，Top Trending 96 + Up-and-Coming 95 = 133 个去重游戏，**全部**拿到名称、universeId、创建日期、在线人数（133/133 匹配）。
+- 候选文件里的三个游戏都在榜上：Throw a Seed（11-07 创建，在线 31,734）、Shoot Arrows For Animals（11-05，25,255）、Fish For Sea Animals（10-31，26,619）。
+
+### 阶段 1 发现的、会影响阶段 2 的两件事
+1. **运行环境：** Claude 的云端 shell 和桌面 VM 都在网络白名单里，连不上 roblox.com（curl 返回 000）。本次数据是用 Claude 桌面 App 的内置浏览器调接口拿到的。阶段 2 的定时脚本必须放在能直连 Roblox 的地方：Jiayi 的 Mac（launchd/cron + Node）或 GitHub Actions 定时任务。**待 Jiayi 选定。**
+2. **"创建 ≤7 天且在线 >5,000"这条规则今天只命中 1 个**（The Great Build，Roblox 官方活动游戏）。榜上大多是 2–4 周前创建、最近才爆的游戏（例如 Throw a Seed 在 11-07 创建）。所以"24h 在线增长 >200%"这条规则才是主力，它需要历史快照才能算 → 阶段 2 第一天只能存基线，第二天起才有增长数据。规则本身先不改，等有 3 天数据后再看漏报。
+
+## 状态
+- 2026-11-26：文件夹建立。
+- 2026-11-26：阶段 1 完成、验收通过（见上）。阶段 2 待定运行环境（Mac 还是 GitHub Actions）后开工。
+- 2026-11-26：Jiayi 决定阶段 2 运行环境用 **GitHub Actions**（电脑不保证常开）。阶段 2 第一步：确认 Actions 的机房 IP 能正常调用上面两个接口（不被 Roblox 拦/不频繁 429），通过后再写完整脚本。仓库：Jiayi 账号下新建私有仓库 `shenjiayi692-maker/roblox-radar`（Claude 无权建仓库，由 Jiayi 在网页上建空仓库）。测试脚本已就绪：`scripts/probe.mjs` + `.github/workflows/probe.yml`（仅手动触发，只读，约 4 次请求，遇 429 等 60 秒重试一次）。
