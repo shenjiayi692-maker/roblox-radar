@@ -83,6 +83,17 @@ export function renderReport(cur, snaps, { prev, candidates }) {
     const g = `[搜](https://www.google.com/search?q=${q}+calculator) / [wiki](https://www.google.com/search?q=${q}+wiki)`;
     L.push(`| ${c.hits.join('+')} | ${link} | ${c.created.slice(0, 10)} | ${c.ageDays.toFixed(1)} | ${c.playing.toLocaleString()} | ${c.prevPlaying?.toLocaleString() ?? '—'} | ${c.growth ? '×' + c.growth.toFixed(1) : '—'} | ${curve(c.u, snaps, cur)} | ${c.tt ?? '—'}/${c.uc ?? '—'} | ${g} |`);
   }
+  const evidence = JSON.parse(readFileSync(new URL('../data/evidence.json', import.meta.url), 'utf8'));
+  const fields = { question: '玩家原问题与来源', mechanics: '可复核游戏数值', tools: '已有工具与缺口', channel: '需求发现与获客渠道', decision: '开工判断' };
+  for (const c of candidates) {
+    const record = evidence[c.u];
+    const ranks = [c.tt && `Top Trending #${c.tt}`, c.uc && `Up-and-Coming #${c.uc}`].filter(Boolean);
+    L.push('', `## ${c.name}`, '', `- 雷达发现渠道：${ranks.join('、') || '近 7 天榜单跟踪'}（${cur.filters}）`);
+    if (record) L.push(`- 人工核查日期：${record.checked}`);
+    for (const [key, label] of Object.entries(fields)) {
+      L.push(`- ${label}：${record?.[key] || '证据缺口，待核查'}`);
+    }
+  }
   return L.join('\n') + '\n';
 }
 
