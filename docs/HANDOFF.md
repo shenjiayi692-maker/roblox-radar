@@ -50,3 +50,9 @@
 - 2026-11-26：文件夹建立。
 - 2026-11-26：阶段 1 完成、验收通过（见上）。阶段 2 待定运行环境（Mac 还是 GitHub Actions）后开工。
 - 2026-11-26：Jiayi 决定阶段 2 运行环境用 **GitHub Actions**（电脑不保证常开）。阶段 2 第一步：确认 Actions 的机房 IP 能正常调用上面两个接口（不被 Roblox 拦/不频繁 429），通过后再写完整脚本。仓库：Jiayi 账号下新建私有仓库 `shenjiayi692-maker/roblox-radar`（Claude 无权建仓库，由 Jiayi 在网页上建空仓库）。测试脚本已就绪：`scripts/probe.mjs` + `.github/workflows/probe.yml`（仅手动触发，只读，约 4 次请求，遇 429 等 60 秒重试一次）。
+- 2026-11-26：阶段 2 第一步通过：GitHub Actions 上 probe 运行成功（4 次请求全 200，137/137 个游戏字段齐全，未被拦、无 429）。
+- 2026-11-27：阶段 2 雷达上线。仓库 `shenjiayi692-maker/roblox-radar`（私有）。
+  - `scripts/radar.mjs`：抓 Top Trending + Up-and-Coming，加上近 7 天上过榜的游戏继续跟踪（掉榜后曲线不断），存 `data/snapshots/<UTC时间>.json`，写 `reports/<日期>.md`（当天每次追加）和 `reports/latest.md`。规则按本文件原样：A = 创建 ≤7 天且在线 >5,000；B = 和 18–30h 前最接近 24h 的快照比，在线 >3 倍。接口字段缺失 >10% 直接报错（防止静默出空清单）。候选表里带近 3 天在线曲线、榜位、Google "calculator/wiki" 搜索链接（专站是否已被占，人工点开核）。
+  - `.github/workflows/radar.yml`：每 6 小时（UTC 00:17/06:17/12:17/18:17，北京 08:17/14:17/20:17/02:17）+ 可手动触发；结果自动 commit 回仓库。
+  - 首次手动运行 2026-11-27 02:05 UTC：成功，140 个游戏，基线快照；命中 1 个（The Great Build，A）。规则 B 从约 2026-11-28 00:17 UTC 起才有 24h 对比数据。
+  - **阶段 2 验收待完成：** 连续 3 天出清单（预计 2026-11-30 前后），Jiayi 抽查 `reports/` 有无漏掉明显爆款。抽查通过前不开始阶段 3。
