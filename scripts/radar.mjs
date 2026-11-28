@@ -6,6 +6,7 @@
 // 只读公开接口；遇 429 等 60 秒重试一次，不绕限流。
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
+import { resolveNs } from 'node:dns/promises';
 
 export const RULES = { maxAgeDays: 7, minPlayingNew: 5000, growthRatio: 3, prevWindowH: [18, 30] };
 const SORTS = ['top-trending', 'up-and-coming'];
@@ -23,6 +24,32 @@ async function getJson(url) {
     if (!r.ok) throw new Error(`HTTP ${r.status} for ${url}`);
     return r.json();
   }
+}
+
+// 同名域名检查（半自动判断"专站是否已被占"）：NS 能解析 = 已注册；再看网站能否打开。
+// 注册 ≠ 一定有竞品站（也可能是停放域名），所以只作提示，开工前仍要人工点开核。
+export function slugs(name) {
+  const base = name.replace(/\[[^\]]*\]|\([^)]*\)/g, ' ').normalize('NFKD').toLowerCase()
+    .replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!base) return [];
+  return [...new Set([base.replace(/ /g, ''), base.replace(/ /g, '-')])];
+}
+async function domainStatus(domain) {
+  try { await resolveNs(domain); } catch (e) { return e.code === 'ENOTFOUND' || e.code === 'ENODATA' ? 'free' : 'unknown'; }
+  try {
+    const r = await fetch(`https://${domain}`, { redirect: 'follow', signal: AbortSignal.timeout(6000) });
+    return r.ok ? 'live' : 'registered';
+  } catch { return 'registered'; }
+}
+export async function checkDomains(name) {
+  const out = [];
+  for (const s of slugs(name)) for (const tld of ['com', 'wiki']) out.push({ d: `${s}.${tld}`, st: await domainStatus(`${s}.${tld}`) });
+  return out;
+}
+export function fmtDomains(list) {
+  if (!list?.length) return '—';
+  const icon = { live: '🔴站已开', registered: '🟡已注册', free: '🟢可注册', unknown: '❔' };
+  return list.map((x) => `${x.d} ${icon[x.st]}`).join('<br>');
 }
 
 export function loadSnapshots(dir = SNAP_DIR) {
@@ -74,14 +101,14 @@ export function renderReport(cur, snaps, { prev, candidates }) {
   L.push(`- 24h 对比快照：${prev ? prev.ts.slice(0, 16).replace('T', ' ') + ' UTC' : '无（历史不足，规则 B 暂不生效）'}`);
   L.push(`- 规则：A = 创建 ≤${RULES.maxAgeDays} 天且在线 >${RULES.minPlayingNew.toLocaleString()}；B = 24h 在线增长 >200%`, '');
   if (!candidates.length) { L.push('本次无候选。'); return L.join('\n') + '\n'; }
-  L.push('| 命中 | 游戏 | 创建 | 天数 | 在线 | 24h前 | 增长 | 近3天在线曲线 | 榜位 TT/UC | Google 专站（人工核） |');
-  L.push('|---|---|---|---|---|---|---|---|---|---|');
+  L.push('| 命中 | 游戏 | 创建 | 天数 | 在线 | 24h前 | 增长 | 近3天在线曲线 | 榜位 TT/UC | 同名域名 | Google 专站（人工核） |');
+  L.push('|---|---|---|---|---|---|---|---|---|---|---|');
   for (const c of candidates) {
     const name = c.name.replace(/\|/g, '/');
     const link = `[${name}](https://www.roblox.com/games/${c.rootPlaceId})`;
     const q = encodeURIComponent(name.replace(/\[[^\]]*\]|\([^)]*\)/g, '').replace(/[^\p{L}\p{N} ]/gu, ' ').replace(/\s+/g, ' ').trim());
     const g = `[搜](https://www.google.com/search?q=${q}+calculator) / [wiki](https://www.google.com/search?q=${q}+wiki)`;
-    L.push(`| ${c.hits.join('+')} | ${link} | ${c.created.slice(0, 10)} | ${c.ageDays.toFixed(1)} | ${c.playing.toLocaleString()} | ${c.prevPlaying?.toLocaleString() ?? '—'} | ${c.growth ? '×' + c.growth.toFixed(1) : '—'} | ${curve(c.u, snaps, cur)} | ${c.tt ?? '—'}/${c.uc ?? '—'} | ${g} |`);
+    L.push(`| ${c.hits.join('+')} | ${link} | ${c.created.slice(0, 10)} | ${c.ageDays.toFixed(1)} | ${c.playing.toLocaleString()} | ${c.prevPlaying?.toLocaleString() ?? '—'} | ${c.growth ? '×' + c.growth.toFixed(1) : '—'} | ${curve(c.u, snaps, cur)} | ${c.tt ?? '—'}/${c.uc ?? '—'} | ${fmtDomains(c.domains)} | ${g} |`);
   }
   const evidence = JSON.parse(readFileSync(new URL('../data/evidence.json', import.meta.url), 'utf8'));
   const fields = { question: '玩家原问题与来源', mechanics: '可复核游戏数值', tools: '已有工具与缺口', channel: '需求发现与获客渠道', decision: '开工判断' };
@@ -142,7 +169,24 @@ async function main() {
   writeFileSync(join(SNAP_DIR, `${stamp}.json`), JSON.stringify(cur));
 
   const result = evaluate(cur, snaps);
+  for (const c of result.candidates) c.domains = await checkDomains(c.name);
   const md = renderReport(cur, snaps, result);
+  // 新候选提醒：没提醒过、也还没有人工核查记录的候选 → 写 out/new-candidates.md，由 workflow 开 Issue
+  const alertedFile = 'data/alerted.json';
+  const alerted = existsSync(alertedFile) ? JSON.parse(readFileSync(alertedFile, 'utf8')) : {};
+  const evidence = existsSync('data/evidence.json') ? JSON.parse(readFileSync('data/evidence.json', 'utf8')) : {};
+  const fresh = result.candidates.filter((c) => !alerted[c.u] && !evidence[c.u]);
+  mkdirSync('out', { recursive: true });
+  if (fresh.length) {
+    const body = [`雷达在 ${cur.ts.slice(0, 16).replace('T', ' ')} UTC 发现 ${fresh.length} 个新候选（规则 A = 创建 ≤7 天且在线 >5,000；B = 24h 在线 >3 倍）。`, '',
+      '| 命中 | 游戏 | 创建 | 在线 | 24h前 | 增长 | 同名域名 |', '|---|---|---|---|---|---|---|',
+      ...fresh.map((c) => `| ${c.hits.join('+')} | [${c.name.replace(/\|/g, '/')}](https://www.roblox.com/games/${c.rootPlaceId}) | ${c.created.slice(0, 10)} | ${c.playing.toLocaleString()} | ${c.prevPlaying?.toLocaleString() ?? '—'} | ${c.growth ? '×' + c.growth.toFixed(1) : '—'} | ${fmtDomains(c.domains)} |`),
+      '', '完整清单和曲线见 `reports/latest.md`。核查后把结论登记到 `data/evidence.json`（按 universeId）。'].join('\n');
+    writeFileSync('out/new-candidates.md', body + '\n');
+    writeFileSync('out/new-title.txt', `雷达新候选：${fresh.map((c) => c.name.replace(/\s+/g, ' ').trim()).slice(0, 3).join('、')}${fresh.length > 3 ? ` 等 ${fresh.length} 个` : ''}`);
+    for (const c of fresh) alerted[c.u] = { name: c.name, at: cur.ts, hits: c.hits };
+    writeFileSync(alertedFile, JSON.stringify(alerted, null, 1) + '\n');
+  }
   const day = cur.ts.slice(0, 10);
   const dayFile = join(REPORT_DIR, `${day}.md`);
   writeFileSync(dayFile, (existsSync(dayFile) ? readFileSync(dayFile, 'utf8') + '\n---\n\n' : '') + md);
