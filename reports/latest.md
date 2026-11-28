@@ -1,16 +1,16 @@
-# Roblox 雷达候选 — 2026-11-27 16:40 UTC
+# Roblox 雷达候选 — 2026-11-28 01:27 UTC
 
-- 榜单过滤：device=computer,age=all,country=us；本次查询 157 个游戏（榜上 146 个 + 近 7 天跟踪）
-- 24h 对比快照：无（历史不足，规则 B 暂不生效）
+- 榜单过滤：device=computer,age=all,country=us；本次查询 165 个游戏（榜上 144 个 + 近 7 天跟踪）
+- 24h 对比快照：2026-11-27 02:05 UTC
 - 规则：A = 创建 ≤7 天且在线 >5,000；B = 24h 在线增长 >200%
 
 | 命中 | 游戏 | 创建 | 天数 | 在线 | 24h前 | 增长 | 近3天在线曲线 | 榜位 TT/UC | Google 专站（人工核） |
 |---|---|---|---|---|---|---|---|---|---|
-| A | [The Great Build](https://www.roblox.com/games/98487757108234) | 2026-11-24 | 2.9 | 22,533 | — | — | 24577 → 22533 | 5/1 | [搜](https://www.google.com/search?q=The%20Great%20Build+calculator) / [wiki](https://www.google.com/search?q=The%20Great%20Build+wiki) |
+| A | [The Great Build](https://www.roblox.com/games/98487757108234) | 2026-11-24 | 3.3 | 27,142 | 24,577 | ×1.1 | 24577 → 22533 → 27142 | 9/3 | [搜](https://www.google.com/search?q=The%20Great%20Build+calculator) / [wiki](https://www.google.com/search?q=The%20Great%20Build+wiki) |
 
 ## The Great Build
 
-- 雷达发现渠道：Top Trending #5、Up-and-Coming #1（device=computer,age=all,country=us）
+- 雷达发现渠道：Top Trending #9、Up-and-Coming #3（device=computer,age=all,country=us）
 - 人工核查日期：2026-11-27
 - 玩家原问题与来源：Outrageous-Ad-7296 在活动预告下问 “what? we gonna do like community goal for that tower?”。玩家想确认全服是否共同达成目标。此次检索未找到要求计算个人进度的玩家原话。[r/roblox 原帖及评论](https://www.reddit.com/r/roblox/comments/1y3psz5/roblox_the_great_build/)
 - 可复核游戏数值：活动期为 11 月 25–30 日，每小时发放 1 块免费砖。全服塔达到里程碑会解锁免费 UGC。官方说明未给出精确结束时刻、各档砖数或当前累积速度，无法据此算出下一档解锁时间。[Roblox Presents 活动说明](https://www.roblox.com/games/98487757108234/The-Great-Build)
