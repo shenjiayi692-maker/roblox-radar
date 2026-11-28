@@ -165,7 +165,7 @@ async function main() {
 
   const cur = { ts: now.toISOString(), filters, listed: rank.size, games };
   mkdirSync(SNAP_DIR, { recursive: true }); mkdirSync(REPORT_DIR, { recursive: true });
-  const stamp = cur.ts.slice(0, 13).replace(/:/g, '') + 'Z';
+  const stamp = cur.ts.replace(/:/g, '-');
   writeFileSync(join(SNAP_DIR, `${stamp}.json`), JSON.stringify(cur));
 
   const result = evaluate(cur, snaps);
