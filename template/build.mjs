@@ -61,7 +61,7 @@ const adSlot = () => (S.adsenseClient ? `<div class="ad"><ins class="adsbygoogle
 function layout({ path, title, description, body, jsonld }) {
   const nav = pages.map((p) => `<a href="${p.path}"${p.path === path ? ' aria-current="page"' : ''}>${esc(p.nav)}</a>`).join('');
   return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${esc(title)}</title><meta name="description" content="${esc(description)}"><link rel="canonical" href="${base}${path}">
+<title>${esc(title)}</title><meta name="description" content="${esc(description)}"><link rel="canonical" href="${base}${path}">${S.noindex ? '<meta name="robots" content="noindex,nofollow">' : ''}
 <meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(description)}"><meta property="og:type" content="website">
 <style>${CSS}</style>${S.adsenseClient ? `<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${esc(S.adsenseClient)}" crossorigin="anonymous"></script>` : ''}
 ${jsonld ? `<script type="application/ld+json">${JSON.stringify(jsonld).replace(/</g, '\\u003c')}</script>` : ''}</head>
@@ -135,6 +135,6 @@ for (const t of data.tables ?? []) write(`${t.id}/index.html`, tablePage(t));
 write('codes/index.html', codesPage());
 write('404.html', layout({ path: '/404', title: `Page not found – ${G.name} Tools`, description: '', body: `<h1>Page not found</h1><p><a href="/">Back to the ${esc(G.name)} calculator</a></p>` }));
 write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${pages.map((p) => `<url><loc>${base}${p.path}</loc><lastmod>${S.lastVerified}</lastmod></url>`).join('')}</urlset>\n`);
-write('robots.txt', `User-agent: *\nAllow: /\nSitemap: ${base}/sitemap.xml\n`);
+write('robots.txt', S.noindex ? 'User-agent: *\nDisallow: /\n' : `User-agent: *\nAllow: /\nSitemap: ${base}/sitemap.xml\n`);
 if (S.adsenseClient) write('ads.txt', `google.com, ${S.adsenseClient.replace('ca-', '')}, DIRECT, f08c47fec0942fa0\n`);
 console.log(`built dist/${slug}: ${pages.length} pages`);

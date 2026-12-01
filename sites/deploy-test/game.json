@@ -1,0 +1,10 @@
+{
+  "slug": "deploy-test",
+  "status": "test",
+  "note": "仅用于测试 deploy-site 部署链路；noindex，不会被搜索引擎收录。",
+  "game": { "name": "Deploy Test", "developer": "n/a", "placeId": 1, "summary": "Deployment test page. Not a real game site." },
+  "site": { "domain": "radar-deploy-test.pages.dev", "title": "Deploy test", "description": "Deployment test.", "lastVerified": "2026-12-01", "noindex": true },
+  "tables": [ { "id": "sample", "title": "Sample", "columns": [ { "key": "a", "label": "A" } ], "rows": [ { "a": "ok" } ] } ],
+  "codes": { "active": [], "expired": [] },
+  "sources": [ { "title": "n/a", "url": "https://example.com" } ]
+}
