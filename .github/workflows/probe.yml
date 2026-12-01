@@ -12,6 +12,7 @@ jobs:
           node-version: 20
       - run: node scripts/probe.mjs
       - uses: actions/upload-artifact@v4
+        continue-on-error: true
         if: always()
         with:
           name: probe-output
