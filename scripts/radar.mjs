@@ -221,7 +221,7 @@ async function main() {
   }
   for (const [u, d] of Object.entries(det)) if (d?.created) createdCache[u] = { c: d.created, cid: d.creator?.id, ct: d.creator?.type, cn: d.creator?.name };
   const games = [];
-  for (const u of ids) {
+  for (const u of tracked.keys()) {
     const d = det[u]; if (!d || !d.created || typeof d.playing !== 'number') continue;
     const r = rank.get(u) ?? {};
     games.push({ u, name: (d.name ?? tracked.get(u).name).replace(/\s+/g, ' ').trim(), rootPlaceId: d.rootPlaceId ?? tracked.get(u).rootPlaceId,
