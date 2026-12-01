@@ -2,6 +2,8 @@
 //   A：创建 ≤7 天 且 在线 >5,000
 //   B：24h 在线增长 >200%（即 现在 ≥ 24h 前的 3 倍），且现在在线 ≥2,000（过滤小游戏噪声）
 //   C：创建 ≤14 天 且 在线 >20,000（抓连续几天上涨、单日不到 3 倍的爆款）
+//   D：创建 ≤3 天 且 在线 >2,000（在全部 28 个官方榜里找，越早越好——竞品常在游戏上线当天建站）
+//   E：被监控的工作室（出过爆款的群组/作者，以及这些群组主人名下的其他群组）发布了 ≤3 天的新游戏，不论人数
 // 每次：抓 Top Trending + Up-and-Coming，加上近 7 天出现过的游戏一起查在线数，
 // 存快照 data/snapshots/<UTC时间>.json，写 reports/<日期>.md 和 reports/latest.md。
 // 只读公开接口；遇 429 等 60 秒重试一次，不绕限流。
@@ -9,7 +11,7 @@ import { readFileSync, writeFileSync, mkdirSync, readdirSync, existsSync } from 
 import { join } from 'node:path';
 import { resolveNs } from 'node:dns/promises';
 
-export const RULES = { maxAgeDays: 7, minPlayingNew: 5000, growthRatio: 3, minPlayingGrowth: 2000, cMaxAgeDays: 14, cMinPlaying: 20000, prevWindowH: [18, 30] };
+export const RULES = { maxAgeDays: 7, minPlayingNew: 5000, growthRatio: 3, minPlayingGrowth: 2000, cMaxAgeDays: 14, cMinPlaying: 20000, dMaxAgeDays: 3, dMinPlaying: 2000, eMaxAgeDays: 3, prevWindowH: [18, 30] };
 const SORTS = ['top-trending', 'up-and-coming', 'top-playing-now'];
 const SORT_KEY = { 'top-trending': 'tt', 'up-and-coming': 'uc', 'top-playing-now': 'tp' };
 const SNAP_DIR = 'data/snapshots';
@@ -54,6 +56,52 @@ export function fmtDomains(list) {
   return list.map((x) => `${x.d} ${icon[x.st]}`).join('<br>');
 }
 
+
+const readJson = (f, d) => (existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')) : d);
+// 已经出过爆款的游戏，用来给工作室监控起头（2026-12-01）
+const SEED_UNIVERSES = [10776692342, 10774784939, 10774071683, 10775182046, 10777305926, 10777337522, 10777355901, 10774303559];
+const MAX_WATCH = 60, OWNER_GROUP_CAP = 10;
+
+async function tryJson(url) {
+  try { return await getJson(url); } catch (e) { console.log(`skip ${url.split('?')[0]}: ${e.message}`); return null; }
+}
+// 把爆款的创作者加进监控；群组的话，再把群组主人名下的其他群组也加进来（只在第一次加入时查一次）
+async function addToWatch(watch, creator, why, nowIso) {
+  if (!creator?.id) return;
+  const key = `${creator.type}:${creator.id}`;
+  if (watch.items[key]) return;
+  if (Object.keys(watch.items).length >= MAX_WATCH) return;
+  watch.items[key] = { type: creator.type, id: creator.id, name: creator.name ?? '', why, added: nowIso };
+  if (creator.type !== 'Group') return;
+  const g = await tryJson(`https://groups.roblox.com/v1/groups/${creator.id}`); await sleep(1500);
+  const owner = g?.owner; if (!owner?.userId) return;
+  const roles = await tryJson(`https://groups.roblox.com/v1/users/${owner.userId}/groups/roles?includeLocked=false`); await sleep(1500);
+  const owned = (roles?.data ?? []).filter((x) => x.role?.rank === 255 && x.group?.id !== creator.id).slice(0, OWNER_GROUP_CAP);
+  for (const x of owned) {
+    const k = `Group:${x.group.id}`;
+    if (!watch.items[k] && Object.keys(watch.items).length < MAX_WATCH)
+      watch.items[k] = { type: 'Group', id: x.group.id, name: x.group.name, why: `${owner.username} 名下（${why}）`, added: nowIso };
+  }
+  const uk = `User:${owner.userId}`;
+  if (!watch.items[uk] && Object.keys(watch.items).length < MAX_WATCH)
+    watch.items[uk] = { type: 'User', id: owner.userId, name: owner.username, why: `群组主人（${why}）`, added: nowIso };
+}
+// 轮询监控名单，找 ≤3 天的新游戏
+async function pollWatch(watch, nowMs) {
+  const found = [];
+  for (const it of Object.values(watch.items)) {
+    const url = it.type === 'Group'
+      ? `https://games.roblox.com/v2/groups/${it.id}/gamesV2?accessFilter=2&limit=10&sortOrder=Desc`
+      : `https://games.roblox.com/v2/users/${it.id}/games?accessFilter=2&limit=10&sortOrder=Desc`;
+    const j = await tryJson(url); await sleep(2000);
+    for (const g of j?.data ?? []) {
+      if (!g.created || (nowMs - Date.parse(g.created)) / DAY > RULES.eMaxAgeDays) continue;
+      found.push({ u: g.id, name: g.name, rootPlaceId: g.rootPlace?.id, created: g.created, via: `${it.name || it.id}：${it.why}` });
+    }
+  }
+  return found;
+}
+
 export function loadSnapshots(dir = SNAP_DIR) {
   if (!existsSync(dir)) return [];
   return readdirSync(dir).filter((f) => f.endsWith('.json')).sort()
@@ -85,6 +133,7 @@ export function evaluate(cur, snaps) {
     if (ageDays <= RULES.maxAgeDays && g.playing > RULES.minPlayingNew) hits.push('A');
     if (growth !== null && growth > RULES.growthRatio && g.playing >= RULES.minPlayingGrowth) hits.push('B');
     if (ageDays <= RULES.cMaxAgeDays && g.playing > RULES.cMinPlaying) hits.push('C');
+    if (ageDays <= RULES.dMaxAgeDays && g.playing > RULES.dMinPlaying) hits.push('D');
     if (hits.length) out.push({ ...g, ageDays, prevPlaying: p?.playing ?? null, growth, hits });
   }
   out.sort((a, b) => b.playing - a.playing);
@@ -102,7 +151,7 @@ export function renderReport(cur, snaps, { prev, candidates }) {
   L.push(`# Roblox 雷达候选 — ${cur.ts.slice(0, 16).replace('T', ' ')} UTC`, '');
   L.push(`- 榜单过滤：${cur.filters}；本次查询 ${cur.games.length} 个游戏（榜上 ${cur.listed} 个 + 近 ${TRACK_DAYS} 天跟踪）`);
   L.push(`- 24h 对比快照：${prev ? prev.ts.slice(0, 16).replace('T', ' ') + ' UTC' : '无（历史不足，规则 B 暂不生效）'}`);
-  L.push(`- 规则：A = 创建 ≤${RULES.maxAgeDays} 天且在线 >${RULES.minPlayingNew.toLocaleString()}；B = 24h 在线增长 >200% 且在线 ≥${RULES.minPlayingGrowth.toLocaleString()}；C = 创建 ≤${RULES.cMaxAgeDays} 天且在线 >${RULES.cMinPlaying.toLocaleString()}`, '');
+  L.push(`- 规则：A = 创建 ≤${RULES.maxAgeDays} 天且在线 >${RULES.minPlayingNew.toLocaleString()}；B = 24h 在线增长 >200% 且在线 ≥${RULES.minPlayingGrowth.toLocaleString()}；C = 创建 ≤${RULES.cMaxAgeDays} 天且在线 >${RULES.cMinPlaying.toLocaleString()}；D = 创建 ≤${RULES.dMaxAgeDays} 天且在线 >${RULES.dMinPlaying.toLocaleString()}（全部官方榜）；E = 监控工作室的 ≤${RULES.eMaxAgeDays} 天新作`, '');
   if (!candidates.length) { L.push('本次无候选。'); return L.join('\n') + '\n'; }
   L.push('| 命中 | 游戏 | 创建 | 天数 | 在线 | 24h前 | 增长 | 近3天在线曲线 | 榜位 TT/UC/在线榜 | 同名域名 | Google 专站（人工核） |');
   L.push('|---|---|---|---|---|---|---|---|---|---|---|');
@@ -118,7 +167,7 @@ export function renderReport(cur, snaps, { prev, candidates }) {
   for (const c of candidates) {
     const record = evidence[c.u];
     const ranks = [c.tt && `Top Trending #${c.tt}`, c.uc && `Up-and-Coming #${c.uc}`, c.tp && `Top Playing Now #${c.tp}`].filter(Boolean);
-    L.push('', `## ${c.name}`, '', `- 雷达发现渠道：${ranks.join('、') || '近 7 天榜单跟踪'}（${cur.filters}）`);
+    L.push('', `## ${c.name}`, '', `- 雷达发现渠道：${[...ranks, c.via && `工作室监控（${c.via}）`, c.otherSort && `官方榜 ${c.otherSort}`].filter(Boolean).join('、') || '近 7 天榜单跟踪'}（${cur.filters}）`);
     if (record) L.push(`- 人工核查日期：${record.checked}`);
     for (const [key, label] of Object.entries(fields)) {
       L.push(`- ${label}：${record?.[key] || '证据缺口，待核查'}`);
@@ -130,7 +179,19 @@ export function renderReport(cur, snaps, { prev, candidates }) {
 async function main() {
   const snaps = loadSnapshots();
   const now = new Date();
-  const sortsRes = await getJson(`https://apis.roblox.com/explore-api/v1/get-sorts?sessionId=radar-${now.getTime()}`);
+  // 翻完全部官方榜（约 28 个、900 个游戏）；每个游戏自带在线人数
+  const allSorts = []; let tok = null, pages = 0;
+  do {
+    const j = await getJson(`https://apis.roblox.com/explore-api/v1/get-sorts?sessionId=radar-${now.getTime()}${tok ? '&sortsPageToken=' + encodeURIComponent(tok) : ''}`);
+    allSorts.push(...(j.sorts ?? [])); tok = j.nextSortsPageToken; pages++;
+    if (tok) await sleep(800);
+  } while (tok && pages < 15);
+  const sortsRes = { sorts: allSorts };
+  const allGames = new Map();
+  for (const s of allSorts) (s.games ?? []).forEach((g, i) => {
+    const e = allGames.get(g.universeId) ?? { u: g.universeId, name: g.name, rootPlaceId: g.rootPlaceId, playerCount: g.playerCount, sorts: [] };
+    e.sorts.push(`${s.sortId}#${i + 1}`); allGames.set(g.universeId, e);
+  });
   const rank = new Map(); let filters = '';
   for (const s of sortsRes.sorts ?? []) {
     if (!SORTS.includes(s.sortId)) continue;
@@ -149,19 +210,32 @@ async function main() {
     for (const g of s.games) if (g.tt || g.uc || g.tp) tracked.set(g.u, { u: g.u, name: g.name, rootPlaceId: g.rootPlaceId });
   for (const [u, e] of rank) tracked.set(u, e);
 
-  const ids = [...tracked.keys()];
+  const createdCache = readJson('data/created.json', {});
+  const unknown = [...allGames.keys()].filter((u) => !createdCache[u] && !tracked.has(u));
+  const ids = [...tracked.keys(), ...unknown];
   const det = {};
   for (let i = 0; i < ids.length; i += 50) {
     const j = await getJson(`https://games.roblox.com/v1/games?universeIds=${ids.slice(i, i + 50).join(',')}`);
     for (const g of j.data ?? []) det[g.id] = g;
-    await sleep(1500);
+    await sleep(2000);
   }
+  for (const [u, d] of Object.entries(det)) if (d?.created) createdCache[u] = { c: d.created, cid: d.creator?.id, ct: d.creator?.type, cn: d.creator?.name };
   const games = [];
   for (const u of ids) {
     const d = det[u]; if (!d || !d.created || typeof d.playing !== 'number') continue;
     const r = rank.get(u) ?? {};
     games.push({ u, name: (d.name ?? tracked.get(u).name).replace(/\s+/g, ' ').trim(), rootPlaceId: d.rootPlaceId ?? tracked.get(u).rootPlaceId,
       created: d.created, playing: d.playing, visits: d.visits, tt: r.tt ?? null, uc: r.uc ?? null, tp: r.tp ?? null });
+  }
+  // 其他官方榜上 30 天内创建的游戏也进快照（规则 D 用；只存年轻游戏，避免仓库变大）
+  const inSnap = new Set(games.map((g) => g.u));
+  for (const e of allGames.values()) {
+    if (inSnap.has(e.u)) continue;
+    const c = createdCache[e.u]?.c; if (!c || (now - Date.parse(c)) / DAY > 30) continue;
+    const d = det[e.u];
+    games.push({ u: e.u, name: e.name.replace(/\s+/g, ' ').trim(), rootPlaceId: e.rootPlaceId, created: c,
+      playing: typeof d?.playing === 'number' ? d.playing : e.playerCount, visits: d?.visits ?? null, tt: null, uc: null, tp: null,
+      other: e.sorts.slice(0, 2).join(' ') });
   }
   const listedMissing = [...rank.keys()].filter((u) => !games.some((g) => g.u === u));
   if (listedMissing.length > rank.size * 0.1) throw new Error(`榜上 ${listedMissing.length}/${rank.size} 个游戏缺字段：接口可能变了`);
@@ -172,6 +246,31 @@ async function main() {
   writeFileSync(join(SNAP_DIR, `${stamp}.json`), JSON.stringify(cur));
 
   const result = evaluate(cur, snaps);
+  for (const c of result.candidates) if (c.other) c.otherSort = c.other;
+
+  // 工作室监控（规则 E）
+  const watch = readJson('data/watch.json', { items: {} });
+  const creatorOf = (u) => { const x = createdCache[u]; return x?.cid ? { id: x.cid, type: x.ct, name: x.cn } : null; };
+  if (!Object.keys(watch.items).length) {
+    const need = SEED_UNIVERSES.filter((u) => !createdCache[u]?.cid);
+    if (need.length) { const j = await tryJson(`https://games.roblox.com/v1/games?universeIds=${need.join(',')}`); for (const d of j?.data ?? []) createdCache[d.id] = { c: d.created, cid: d.creator?.id, ct: d.creator?.type, cn: d.creator?.name }; }
+    for (const u of SEED_UNIVERSES) await addToWatch(watch, creatorOf(u), `起始名单`, cur.ts);
+  }
+  for (const c of result.candidates) await addToWatch(watch, creatorOf(c.u), c.name, cur.ts);
+  const eFound = await pollWatch(watch, now.getTime());
+  if (eFound.length) {
+    const need = eFound.map((x) => x.u).filter((u) => !det[u]);
+    const j = need.length ? await tryJson(`https://games.roblox.com/v1/games?universeIds=${need.join(',')}`) : null;
+    for (const d of j?.data ?? []) det[d.id] = d;
+  }
+  for (const x of eFound) {
+    const existing = result.candidates.find((c) => c.u === x.u);
+    if (existing) { if (!existing.hits.includes('E')) existing.hits.push('E'); existing.via = x.via; continue; }
+    result.candidates.push({ ...x, playing: det[x.u]?.playing ?? 0, ageDays: (now - Date.parse(x.created)) / DAY, prevPlaying: null, growth: null, hits: ['E'], tt: null, uc: null, tp: null });
+  }
+  watch.polledAt = cur.ts;
+  writeFileSync('data/watch.json', JSON.stringify(watch, null, 1) + '\n');
+  writeFileSync('data/created.json', JSON.stringify(createdCache) + '\n');
   for (const c of result.candidates) c.domains = await checkDomains(c.name);
   const md = renderReport(cur, snaps, result);
   // 新候选提醒：没提醒过、也还没有人工核查记录的候选 → 写 out/new-candidates.md，由 workflow 开 Issue
@@ -181,7 +280,7 @@ async function main() {
   const fresh = result.candidates.filter((c) => !alerted[c.u] && !evidence[c.u]);
   mkdirSync('out', { recursive: true });
   if (fresh.length) {
-    const body = [`雷达在 ${cur.ts.slice(0, 16).replace('T', ' ')} UTC 发现 ${fresh.length} 个新候选（A = 创建 ≤7 天且在线 >5,000；B = 24h 在线 >3 倍且 ≥2,000；C = 创建 ≤14 天且在线 >20,000）。`, '',
+    const body = [`雷达在 ${cur.ts.slice(0, 16).replace('T', ' ')} UTC 发现 ${fresh.length} 个新候选（A = 创建 ≤7 天且在线 >5,000；B = 24h 在线 >3 倍且 ≥2,000；C = 创建 ≤14 天且在线 >20,000；D = 创建 ≤3 天且在线 >2,000；E = 监控工作室的 ≤3 天新作）。`, '',
       '| 命中 | 游戏 | 创建 | 在线 | 24h前 | 增长 | 同名域名 |', '|---|---|---|---|---|---|---|',
       ...fresh.map((c) => `| ${c.hits.join('+')} | [${c.name.replace(/\|/g, '/')}](https://www.roblox.com/games/${c.rootPlaceId}) | ${c.created.slice(0, 10)} | ${c.playing.toLocaleString()} | ${c.prevPlaying?.toLocaleString() ?? '—'} | ${c.growth ? '×' + c.growth.toFixed(1) : '—'} | ${fmtDomains(c.domains)} |`),
       '', '完整清单和曲线见 `reports/latest.md`。核查后把结论登记到 `data/evidence.json`（按 universeId）。'].join('\n');
@@ -194,8 +293,8 @@ async function main() {
   const dayFile = join(REPORT_DIR, `${day}.md`);
   writeFileSync(dayFile, (existsSync(dayFile) ? readFileSync(dayFile, 'utf8') + '\n---\n\n' : '') + md);
   writeFileSync(join(REPORT_DIR, 'latest.md'), md);
-  console.log(`listed=${rank.size} tracked=${games.length} prev=${result.prev?.ts ?? 'none'} candidates=${result.candidates.length}`);
-  for (const c of result.candidates) console.log(`  [${c.hits.join('+')}] ${c.name} playing=${c.playing} growth=${c.growth?.toFixed(2) ?? '-'}`);
+  console.log(`sorts=${allSorts.length} allGames=${allGames.size} unknownCreated=${unknown.length} watch=${Object.keys(watch.items).length} eFound=${eFound.length} listed=${rank.size} tracked=${games.length} prev=${result.prev?.ts ?? 'none'} candidates=${result.candidates.length}`);
+  for (const c of result.candidates) console.log(`  [${c.hits.join('+')}] ${c.name} playing=${c.playing} growth=${c.growth?.toFixed(2) ?? '-'}${c.via ? ' via ' + c.via : ''}`);
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) main().catch((e) => { console.error(e); process.exit(1); });

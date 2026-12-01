@@ -6,5 +6,37 @@
     "tools": "以游戏名加 calculator、wiki 和 rewards 检索。免费专站已说明如何放砖、何时返回和去哪里查看奖励条件。个人放置次数或全服进度预测能否解决额外问题，缺少玩家求助和可靠输入。[已有攻略及覆盖任务](https://thegreatbuild.wiki/guide/)",
     "channel": "通过 r/roblox 预告讨论找到原问，通过游戏名搜索找到攻略。两者可发现问题和替代品，尚无工具词搜索量、实际导流或付款记录。",
     "decision": "跳过独立工具站。活动短，已有免费答案，广告流量与付费渠道均缺证据。"
+  },
+  "10776692342": {
+    "checked": "2026-12-01",
+    "question": "",
+    "mechanics": "",
+    "tools": "snipeforanimals.com 和 .wiki 都已有站；.com 是完整的计算器站（收入计算器、配置对比、codes、枪械/动物/tier list 等），站上标注创建于 2026-11-14（游戏上线当天），但承认倍率是估算。",
+    "channel": "雷达 Issue #2（规则 B/C），发现时游戏已上线 9–17 天。",
+    "decision": "跳过：同名 .com/.wiki 已被占，竞争太大（Jiayi 2026-12-01 决定）。"
+  },
+  "10777355901": {
+    "checked": "2026-12-01",
+    "question": "",
+    "mechanics": "",
+    "tools": "oneblockhorrorsbutgun.com、.wiki、one-block-horrors-but-gun.wiki 均有站在运行（雷达域名检查，内容未逐个打开）。",
+    "channel": "雷达 Issue #2（规则 B/C），发现时游戏已上线 9–17 天。",
+    "decision": "跳过：同名 .com/.wiki 已被占，竞争太大（Jiayi 2026-12-01 决定）。"
+  },
+  "10777305926": {
+    "checked": "2026-12-01",
+    "question": "",
+    "mechanics": "",
+    "tools": "untitledmonkeygame.com、.wiki、untitled-monkey-game.wiki 均有站在运行（雷达域名检查，内容未逐个打开）。",
+    "channel": "雷达 Issue #2（规则 B/C），发现时游戏已上线 9–17 天。",
+    "decision": "跳过：同名 .com/.wiki 已被占，竞争太大（Jiayi 2026-12-01 决定）。"
+  },
+  "10777337522": {
+    "checked": "2026-12-01",
+    "question": "",
+    "mechanics": "",
+    "tools": "crashengine.wiki、crash-engine.wiki 有站在运行，crashengine.com 已注册（雷达域名检查，内容未逐个打开）。",
+    "channel": "雷达 Issue #2（规则 B/C），发现时游戏已上线 9–17 天。",
+    "decision": "跳过：同名 .com/.wiki 已被占，竞争太大（Jiayi 2026-12-01 决定）。"
   }
 }
