@@ -49,6 +49,16 @@
 ## 顺序调整（2026-12-01，Jiayi 决定）
 按哥飞"先上线、边上边打磨"：不再等阶段 2 验收通过才开始做站。雷达在后台继续跑、继续调规则（12-03 复查照常）；**阶段 3 和 4 合并**：直接挑一个真实候选做第一个站，做的过程中把它整理成模板。上站前仍要先核候选（同名站是否已被占、有没有需要计算的数值），这一步不省。
 
+## 第一个站选题：初查（2026-12-01）
+- Issue #2 的 4 个候选，同名域名基本都被占了（雷达自动检查）：
+  - Snipe For Animals（11-14 创建）：snipeforanimals.com 和 .wiki 都有站在运行。.com 是正经的计算器站（收入计算器、配置对比、codes、枪械、动物、tier list 等十几个页面），**页面写着创建于 11-14，也就是游戏上线当天**。
+  - One Block Horrors But Gun：.com、.wiki、one-block-horrors-but-gun.wiki 都有站在运行。
+  - untitled monkey game：.com、.wiki、untitled-monkey-game.wiki 都有站在运行。
+  - Crash Engine：crashengine.wiki、crash-engine.wiki 有站在运行，.com 已注册。
+  - 除 snipeforanimals.com 外，其余在运行的站还没有逐个打开确认内容质量（打开其他网址需要 Jiayi 在线批准，当时没人批）。
+- **关键发现：竞品是游戏上线当天就建站**，不是起量后 1–3 天。等游戏在线人数过 2 万（规则 C）再动手，同名 .com/.wiki 早就没了。
+- 待 Jiayi 决定：① 这 4 个是否都跳过；② 雷达要不要往前移（比如创建 ≤3 天且在线 >2,000 就提醒），以及要不要盯"已经出过爆款的工作室/系列"（例如 "For Animals" 系列）的新游戏。
+
 ## 状态
 - 2026-11-26：文件夹建立。
 - 2026-11-26：阶段 1 完成、验收通过（见上）。阶段 2 待定运行环境（Mac 还是 GitHub Actions）后开工。
