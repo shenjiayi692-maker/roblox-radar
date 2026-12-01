@@ -1,0 +1,113 @@
+{
+  "slug": "throw-a-seed",
+  "status": "practice",
+  "note": "阶段 3 练手数据，不上线。数值来自下方 sources，游戏未公布公式的地方已在 calculator.assumption 写明。",
+  "game": {
+    "name": "Throw a Seed",
+    "developer": "Fish Time Studios",
+    "universeId": 10775182046,
+    "placeId": 129081220403721,
+    "created": "2026-11-07",
+    "summary": "Throw a seed down the canyon; the farther it flies, the more biome luck it builds. Where it lands, a fully grown plant appears with its rarity odds. Place plants in your garden to earn money, even offline."
+  },
+  "site": {
+    "domain": "example-throw-a-seed.pages.dev",
+    "title": "Throw a Seed Calculator – Luck & Plant Odds",
+    "description": "Free Throw a Seed luck calculator: pick your seed, biome and clover boost to see your total luck and the estimated odds of every rare plant. Seed shop, pull-up bars and codes.",
+    "adsenseClient": "",
+    "lastVerified": "2026-12-01"
+  },
+  "calculator": {
+    "id": "luck",
+    "title": "Luck & Odds Calculator",
+    "intro": "Total luck = seed multiplier × biome luck where the seed lands × clover boost. Estimated odds = base odds ÷ total luck.",
+    "assumption": "Fish Time Studios has not published the exact formula. This calculator multiplies the three luck sources and divides the shown base odds by total luck. Treat results as estimates.",
+    "inputs": [
+      { "id": "seed", "label": "Seed", "type": "select", "from": "seeds", "valueKey": "luck", "labelKey": "name" },
+      { "id": "biome", "label": "Biome luck at landing (X)", "type": "number", "default": 100, "min": 1, "presetsFrom": "biomes", "presetValueKey": "luckMin", "presetLabelKey": "name" },
+      { "id": "clover", "label": "Clover boost", "type": "select", "options": [ { "label": "None (×1)", "value": 1 }, { "label": "×1.25", "value": 1.25 }, { "label": "×1.38", "value": 1.38 } ] }
+    ],
+    "result": { "label": "Total luck", "expr": "seed * biome * clover", "format": "x" },
+    "table": {
+      "from": "plants",
+      "columns": [
+        { "label": "Plant", "expr": "row.name" },
+        { "label": "Rarity", "expr": "row.rarity" },
+        { "label": "Base odds", "expr": "'1 in ' + fmt(row.odds)" },
+        { "label": "Your est. odds", "expr": "'1 in ' + fmt(Math.max(1, row.odds / result))" },
+        { "label": "Income", "expr": "'$' + fmt(row.income) + '/s'" }
+      ]
+    }
+  },
+  "tables": [
+    {
+      "id": "seeds", "title": "Seed Shop",
+      "columns": [ { "key": "tier", "label": "Tier" }, { "key": "name", "label": "Seed" }, { "key": "luck", "label": "Luck", "suffix": "×" }, { "key": "price", "label": "Price" } ],
+      "rows": [
+        { "tier": 1, "name": "Plain Seed", "luck": 1.0, "price": "Starting seed" },
+        { "tier": 2, "name": "Lucky Seed", "luck": 1.25, "price": "—" },
+        { "tier": 3, "name": "Sunny Seed", "luck": 1.5, "price": "—" },
+        { "tier": 4, "name": "Crystal Seed", "luck": 2.0, "price": "$300K" },
+        { "tier": 5, "name": "Magic Seed", "luck": 2.5, "price": "$6M" },
+        { "tier": 6, "name": "Golden Seed", "luck": 3.0, "price": "—" },
+        { "tier": 7, "name": "Diamond Seed", "luck": 4.0, "price": "—" },
+        { "tier": 8, "name": "Lava Seed", "luck": 6.5, "price": "$500B" },
+        { "tier": 9, "name": "Cosmic Seed", "luck": 10.0, "price": "$15T" }
+      ]
+    },
+    {
+      "id": "biomes", "title": "Biome Luck",
+      "columns": [ { "key": "name", "label": "Biome" }, { "key": "range", "label": "Luck shown" } ],
+      "rows": [
+        { "name": "Meadow", "luckMin": 3.16, "range": "3.16× – 8.59×" },
+        { "name": "Forest", "luckMin": 10.82, "range": "10.82× – 27.11×" },
+        { "name": "Savanna", "luckMin": 42.64, "range": "42.64× – 53.21×" },
+        { "name": "Desert", "luckMin": 100, "range": "100× – 181×" },
+        { "name": "Tropical Beach", "luckMin": 303, "range": "303× – 452×" },
+        { "name": "Swamp", "luckMin": 699, "range": "699× – 1.4K×" },
+        { "name": "Jungle", "luckMin": 2770, "range": "2.77K× – 7.67K×" },
+        { "name": "Autumn Woods", "luckMin": 8790, "range": "8.79K× – 29K×" },
+        { "name": "Bamboo Grove", "luckMin": 37800, "range": "37.8K×" }
+      ]
+    },
+    {
+      "id": "plants", "title": "Rare Plants (sample)",
+      "columns": [ { "key": "name", "label": "Plant" }, { "key": "rarity", "label": "Rarity" }, { "key": "oddsText", "label": "Odds" }, { "key": "incomeText", "label": "Income" } ],
+      "rows": [
+        { "name": "Mango Tree", "rarity": "Epic", "odds": 7500, "income": 616, "oddsText": "1 in 7.5K", "incomeText": "$616/s" },
+        { "name": "Coral Tree", "rarity": "Epic", "odds": 20000, "income": 1240, "oddsText": "1 in 20K", "incomeText": "$1.24K/s" },
+        { "name": "Candy Cane Tree", "rarity": "Legendary", "odds": 35000, "income": 1860, "oddsText": "1 in 35K", "incomeText": "$1.86K/s" },
+        { "name": "Lantern Tree", "rarity": "Legendary", "odds": 200000, "income": 6550, "oddsText": "1 in 200K", "incomeText": "$6.55K/s" },
+        { "name": "Big Rainbow Eucalyptus", "rarity": "Legendary", "odds": 262000, "income": 6710, "oddsText": "1 in 262K", "incomeText": "$6.71K/s" },
+        { "name": "Phoenix Bloom", "rarity": "Mythic", "odds": 400000, "income": 10800, "oddsText": "1 in 400K", "incomeText": "$10.8K/s" },
+        { "name": "Moonflower", "rarity": "Mythic", "odds": 750000, "income": 16900, "oddsText": "1 in 750K", "incomeText": "$16.9K/s" },
+        { "name": "Diamond Spirit Sakura", "rarity": "Mythic", "odds": 13800000, "income": 62600, "oddsText": "1 in 13.8M", "incomeText": "$62.6K/s" }
+      ]
+    },
+    {
+      "id": "bars", "title": "Pull-up Bars",
+      "columns": [ { "key": "name", "label": "Bar" }, { "key": "cost", "label": "Cost" }, { "key": "xp", "label": "XP per rep" } ],
+      "rows": [
+        { "name": "Titanium Bar", "cost": "$2.5M", "xp": "+4K" },
+        { "name": "Gold Bar", "cost": "$10M", "xp": "+15K" },
+        { "name": "Platinum Bar", "cost": "$50M", "xp": "+50K" },
+        { "name": "Ruby Bar", "cost": "$400M", "xp": "+150K" },
+        { "name": "Diamond Bar", "cost": "$500B", "xp": "+4M" }
+      ]
+    }
+  ],
+  "codes": {
+    "verified": "",
+    "note": "练手阶段未逐个在游戏里核实；上线前必须当天核实。",
+    "active": [],
+    "expired": []
+  },
+  "faq": [
+    { "q": "How is luck calculated in Throw a Seed?", "a": "Three things stack: the luck multiplier of the seed you throw, the biome luck the seed has built up where it lands, and any clover boost on the landing spot. The developer has not published the exact formula, so this calculator multiplies them as an estimate." },
+    { "q": "What is the best seed?", "a": "The Cosmic Seed has the highest listed multiplier at 10×, followed by the Lava Seed at 6.5×." },
+    { "q": "How do I redeem codes?", "a": "Open Throw a Seed, click the gear icon in the top-left to open Settings, scroll to the Codes section, enter the code and press Redeem." }
+  ],
+  "sources": [
+    { "title": "Roblox Throw a Seed Luck and Multipliers (Every Biome and Seed) — All Things How, updated 2026-11-19", "url": "https://allthings.how/?p=360932" }
+  ]
+}
