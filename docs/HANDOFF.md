@@ -67,4 +67,11 @@
     - 清单：11-27、11-28、11-29 每天都有报告（满足"连续 3 天"）。去重后候选 3 个：The Great Build（A，已判跳过）、[VIRE] Skiing（B，×3.2，2,469→7,964；skiing.wiki 已有站）、[UPD3] Cyberpunk: Implant Sandbox（B，×3.0，346→1,045，人数很少）。11-29 已自动开 Issue #1，提醒功能实测可用。
     - **疑似漏报（规则问题，不是故障）：** One Block Horrors But Gun（11-17 创建，53k→91k，UC #2）、Crash Engine（11-17，11-26 4.7k → 11-27 29k → 约 40–59k）、untitled monkey game（11-17，14k → 约 45–60k）都没命中。原因：创建已超过 7 天（A 不命中）；暴涨发生在雷达开始前或是连续几天每天翻倍（B 的单日 3 倍不命中）。另外在线人数有明显的昼夜波动（同一天内高低差 2–3 倍），B 和 24h 前比能抵消大部分，但小游戏（如 Cyberpunk 1k 人）容易被噪声触发。
     - 待 Jiayi 决定是否调规则（Claude 未改）。阶段 2 未通过前不开始阶段 3。
+  - 2026-12-01 规则调整（Jiayi 同意改规则；漏报筛查由 Claude 做）：
+    - 筛查方法：① 用同一个 get-sorts 接口翻完全部 28 个官方榜（约 900 个游戏），挑出 30 天内创建、在线多的，和我们的两个榜对比；② 网上搜近期"新火 Roblox 游戏"报道（GGRecon 11-19 统计的 Top Playing Now 新游戏）；③ 用 11 个历史快照回测新规则。
+    - 结论：30 天内创建、在线多的游戏几乎都在我们的两个榜上；漏报主要是规则问题。唯一不在这两个榜上的是 Steal with Spider Arms（11-13 创建，约 1.9 万，只在 Top Playing Now 上）。网上报道里的新游戏（Hyper Realistic Ragdoll、BloxNG、100 Miles Down the River、Volley Bomb 等）都是 10 月或 11 月初创建、雷达开跑前就火了的，不算漏报。
+    - 改动：B 加门槛"现在在线 ≥2,000"；新增 C = 创建 ≤14 天且在线 >20,000；数据源加上 Top Playing Now（同一次请求返回，不增加榜单请求，只是查详情的批次从约 3 次变成约 6 次）。
+    - 回测（11-27～11-30 的 11 个快照，C 用 ≤14 天）：会命中 The Great Build、untitled monkey game、Crash Engine（都在 11-27 首次运行就命中）、One Block Horrors But Gun（11-28）、Anime Champions X（11-29）、Skiing（B）；Cyberpunk 被门槛过滤。如果 C 放宽到 ≤21 天，还会多出 Throw a Seed、Illegal Bikes、Draw Your Cart!、Wake Up An Animal、Dummy Lab、Lifeguard Sim、Snipe For Animals（多半已有站，量大约翻倍），暂定 14 天。
+    - 改完手动跑一次：成功，查了 308 个游戏，命中 4 个（One Block Horrors But Gun / untitled monkey game / Crash Engine 命中 C，Snipe For Animals 命中 B：一天内从 1.1 万到 3.7 万），自动开了 Issue #2。
+    - 下一步：新规则再观察 1–2 天，Jiayi 看 Issue 和 reports 确认没问题后，阶段 2 才算通过。
   - **阶段 2 验收待完成：** 连续 3 天出清单（预计 2026-11-30 前后），Jiayi 抽查 `reports/` 有无漏掉明显爆款。抽查通过前不开始阶段 3。
