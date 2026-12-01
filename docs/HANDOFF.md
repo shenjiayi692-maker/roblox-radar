@@ -74,7 +74,8 @@
 - `template/build.mjs`：`sites/<slug>/game.json` → `dist/<slug>/` 静态站，零依赖，构建 0.25 秒。页面：计算器首页（FAQ 结构化数据）、每张数据表一页、codes、404、sitemap、robots；填了 AdSense ID 自动加广告位和 ads.txt。构建前会校验必填字段、来源和表引用。
 - 练手：`sites/throw-a-seed/game.json`，数据来自 All Things How 11-19 的运气指南（种子倍率、群系运气、8 种植物概率/收入、引体向上杠）。游戏没公布公式，计算器写明"总运气 = 种子 × 落地群系运气 × 四叶草，估算概率 = 基础概率 ÷ 总运气"，是估算。codes 没在游戏里核实，所以留空。`status: practice`，部署 workflow 会拒绝部署它。
 - 验证：本地构建 + 浏览器截图（桌面和手机）检查过，计算结果核对正确（Magic ×2.5 × 沙漠 100 × 1.25 = 312.5；芒果树 1/7.5K → 约 1/24）。
-- `.github/workflows/deploy-site.yml`：手动输入 slug → 构建 → 部署到 Cloudflare Pages（项目名 = slug，首次自动创建）。**需要 Jiayi 在 GitHub 仓库加两个 secret：CLOUDFLARE_API_TOKEN（Pages:Edit）、CLOUDFLARE_ACCOUNT_ID**，还没加，所以还没真实部署过。
+- `.github/workflows/deploy-site.yml`：手动输入 slug → 构建 → 部署到 Cloudflare Pages（项目名 = slug，首次自动创建）。需要 GitHub 仓库的两个 secret：CLOUDFLARE_API_TOKEN（Pages:Edit）、CLOUDFLARE_ACCOUNT_ID（已加，见下）。
+- 2026-12-01：Jiayi 加好了两个 secret。测试部署成功：`sites/deploy-test`（noindex，robots 全禁）→ Cloudflare Pages 项目 `deploy-test`，地址 https://deploy-test-7k9.pages.dev/ 。整条链路（GitHub 手动触发 → 构建 → 自动建项目 → 上传）约 1 分钟。模板新增 `site.noindex` 选项。
 - 报警当天流程见 `template/README.md`。
 - 待定：AdSense 账号状态（Jiayi 还没回答）。
 
