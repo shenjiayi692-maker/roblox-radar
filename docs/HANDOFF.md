@@ -69,6 +69,15 @@
 - 首次运行（12-01 07:41 UTC）：28 个榜、908 个游戏，监控 56 个群组/作者，没有出错。抓到 "[W3💧] Fish For Sea Animals"：11-30 由新群组 DressCodez 创建，**上线 0.4 天、9,097 人就报警了**（A+D+E 同时命中，Issue #3）。它是原爆款的重新上传或复制版，同名站已有，所以这一个不值得做；但说明前移后的雷达已经能在上线当天抓到新游戏。
 - 待观察：E 的误报量（监控群组的测试服、小更新等）；D 在全部榜单上的命中量。12-03 复查时一起看。
 
+## 阶段 3：模板（2026-12-01 完成初版）
+- 定位：现在没有值得做的候选，先把模板备好，报警当天就能上线（竞品是游戏上线当天建站）。Jiayi 用 Cloudflare（注册商 + 托管）。没有参考 `ai网站/3d-convert`（按约定不碰其他文件夹），模板自己设计。
+- `template/build.mjs`：`sites/<slug>/game.json` → `dist/<slug>/` 静态站，零依赖，构建 0.25 秒。页面：计算器首页（FAQ 结构化数据）、每张数据表一页、codes、404、sitemap、robots；填了 AdSense ID 自动加广告位和 ads.txt。构建前会校验必填字段、来源和表引用。
+- 练手：`sites/throw-a-seed/game.json`，数据来自 All Things How 11-19 的运气指南（种子倍率、群系运气、8 种植物概率/收入、引体向上杠）。游戏没公布公式，计算器写明"总运气 = 种子 × 落地群系运气 × 四叶草，估算概率 = 基础概率 ÷ 总运气"，是估算。codes 没在游戏里核实，所以留空。`status: practice`，部署 workflow 会拒绝部署它。
+- 验证：本地构建 + 浏览器截图（桌面和手机）检查过，计算结果核对正确（Magic ×2.5 × 沙漠 100 × 1.25 = 312.5；芒果树 1/7.5K → 约 1/24）。
+- `.github/workflows/deploy-site.yml`：手动输入 slug → 构建 → 部署到 Cloudflare Pages（项目名 = slug，首次自动创建）。**需要 Jiayi 在 GitHub 仓库加两个 secret：CLOUDFLARE_API_TOKEN（Pages:Edit）、CLOUDFLARE_ACCOUNT_ID**，还没加，所以还没真实部署过。
+- 报警当天流程见 `template/README.md`。
+- 待定：AdSense 账号状态（Jiayi 还没回答）。
+
 ## 状态
 - 2026-11-26：文件夹建立。
 - 2026-11-26：阶段 1 完成、验收通过（见上）。阶段 2 待定运行环境（Mac 还是 GitHub Actions）后开工。
