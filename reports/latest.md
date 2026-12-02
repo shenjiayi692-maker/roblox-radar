@@ -1,12 +1,12 @@
-# Roblox 雷达候选 — 2026-12-02 18:23 UTC
+# Roblox 雷达候选 — 2026-12-02 21:23 UTC
 
-- 榜单过滤：device=computer,age=all,country=us；本次查询 394 个游戏（榜上 213 个 + 近 7 天跟踪）
-- 24h 对比快照：无（历史不足，规则 B 暂不生效）
+- 榜单过滤：device=computer,age=all,country=us；本次查询 397 个游戏（榜上 213 个 + 近 7 天跟踪）
+- 24h 对比快照：2026-12-02 02:29 UTC
 - 规则：A = 创建 ≤7 天且在线 >5,000；B = 24h 在线增长 >200% 且在线 ≥2,000；C = 创建 ≤14 天且在线 >20,000；D = 创建 ≤3 天且在线 >2,000（全部官方榜）；E = 监控工作室的 ≤3 天新作
 
 | 命中 | 游戏 | 创建 | 天数 | 在线 | 24h前 | 增长 | 近3天在线曲线 | 榜位 TT/UC/在线榜 | 同名域名 | Google 专站（人工核） |
 |---|---|---|---|---|---|---|---|---|---|---|
-| A+D+E | [[W3💧] Fish For Sea Animals](https://www.roblox.com/games/92705665492744) | 2026-11-30 | 1.9 | 6,248 | — | — | 9097 → 8950 → 6566 → 6737 → 7564 → 7142 → 9607 → 7922 → 6248 | —/—/— | fishforseaanimals.com 🔴站已开<br>fishforseaanimals.wiki 🔴站已开<br>fish-for-sea-animals.com 🟢可注册<br>fish-for-sea-animals.wiki 🔴站已开 | [搜](https://www.google.com/search?q=Fish%20For%20Sea%20Animals+calculator) / [wiki](https://www.google.com/search?q=Fish%20For%20Sea%20Animals+wiki) |
+| A+D+E | [[W3💧] Fish For Sea Animals](https://www.roblox.com/games/92705665492744) | 2026-11-30 | 2.0 | 5,348 | 6,566 | ×0.8 | 9097 → 8950 → 6566 → 6737 → 7564 → 7142 → 9607 → 7922 → 6248 → 5348 | —/—/— | fishforseaanimals.com 🔴站已开<br>fishforseaanimals.wiki 🔴站已开<br>fish-for-sea-animals.com 🟢可注册<br>fish-for-sea-animals.wiki 🔴站已开 | [搜](https://www.google.com/search?q=Fish%20For%20Sea%20Animals+calculator) / [wiki](https://www.google.com/search?q=Fish%20For%20Sea%20Animals+wiki) |
 
 ## [W3💧] Fish For Sea Animals
 
