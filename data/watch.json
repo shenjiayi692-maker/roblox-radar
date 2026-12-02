@@ -398,7 +398,28 @@
    "name": "GameKnight76",
    "why": "[VIRE] Skiing",
    "added": "2026-12-02T02:29:00.912Z"
+  },
+  "Group:530732032": {
+   "type": "Group",
+   "id": 530732032,
+   "name": "Penguin Pavilion",
+   "why": "Climb Scary Santa Tower",
+   "added": "2026-12-02T12:23:24.349Z"
+  },
+  "Group:985535428": {
+   "type": "Group",
+   "id": 985535428,
+   "name": "Wonder Towers",
+   "why": "tonyglavin12 名下（Climb Scary Santa Tower）",
+   "added": "2026-12-02T12:23:24.349Z"
+  },
+  "Group:663011263": {
+   "type": "Group",
+   "id": 663011263,
+   "name": "Jokers Jungle",
+   "why": "tonyglavin12 名下（Climb Scary Santa Tower）",
+   "added": "2026-12-02T12:23:24.349Z"
   }
  },
- "polledAt": "2026-12-02T09:23:23.162Z"
+ "polledAt": "2026-12-02T12:23:24.349Z"
 }
