@@ -79,6 +79,12 @@
 - 报警当天流程见 `template/README.md`。
 - 待定：AdSense 账号状态（Jiayi 还没回答）。
 
+## 定时改用 Cloudflare（2026-12-02）
+- 问题：GitHub 自带的定时太不可靠，12-01 05:53 UTC 之后 20 多个小时一次都没跑（之前也常漏跑、晚 1–2 小时）。
+- 方案（Jiayi 选）：Cloudflare Worker `radar-cron`（代码在 `cron/`），cron `23 */3 * * *`（北京 02:23/05:23/…/23:23），到点调用 GitHub API 触发 radar workflow。Worker 只有定时、没有对外网址。部署用 `deploy-cron` workflow。
+- 依赖：仓库 secret `RADAR_DISPATCH_TOKEN`（GitHub 细粒度 token `radar-cron`，只能读写本仓库的 Actions），以及 Cloudflare token `roblox-radar-deploy`（My Profile → API Tokens，权限：Pages Edit + Workers Scripts Edit）。**GitHub token 有有效期，过期后雷达会停，要在 Cloudflare 侧重新跑 deploy-cron 更新。**
+- 验证：12-02 06:23:15 UTC 由 Worker 准时触发，运行成功。之后删掉了 radar.yml 里的 GitHub schedule，只留手动触发入口，避免重复运行。
+
 ## 状态
 - 2026-11-26：文件夹建立。
 - 2026-11-26：阶段 1 完成、验收通过（见上）。阶段 2 待定运行环境（Mac 还是 GitHub Actions）后开工。

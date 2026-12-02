@@ -1,7 +1,6 @@
 name: radar
 on:
-  schedule:
-    - cron: '23 */3 * * *'   # 每 3 小时（GitHub 定时会延迟/偶尔漏跑，加密一倍保证 24h 对比有数据）
+  # 定时由 Cloudflare Worker radar-cron（cron/）每 3 小时通过 workflow_dispatch 触发；GitHub 自带 schedule 经常延迟/漏跑，已停用。
   workflow_dispatch:
 permissions:
   contents: write
